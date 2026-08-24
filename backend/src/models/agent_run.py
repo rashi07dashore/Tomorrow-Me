@@ -1,18 +1,23 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
+from src.models._compat import StrEnum
+from src.models.ai_result import AIReasoningResult
+from src.models.briefing import Briefing
 from src.models.context import TomorrowContext
 from src.models.findings import DeterministicFindings
-from src.models._compat import StrEnum
 
 
 class AgentRunStage(StrEnum):
     OBSERVE = "observe"
     ANALYSE = "analyse"
+    REASON = "reason"
+    GENERATE = "generate"
+    REFLECT = "reflect"
     COMPLETE = "complete"
     FAILED = "failed"
 
@@ -20,8 +25,9 @@ class AgentRunStage(StrEnum):
 class AgentRunResult(BaseModel):
     """
     Captures the full output of one agent execution cycle.
-    Phase 4: contains context + deterministic findings.
-    Phase 5+: will also carry AIReasoningResult and Briefing.
+    Stages populated depend on enable_reasoning flag:
+      - False (default): context + findings only
+      - True: context + findings + ai_result + briefing
     """
 
     run_id: str
@@ -33,6 +39,10 @@ class AgentRunResult(BaseModel):
 
     context: TomorrowContext
     findings: DeterministicFindings
+
+    # Populated when enable_reasoning=True
+    ai_result: Optional[AIReasoningResult] = None
+    briefing: Optional[Briefing] = None
 
     run_at: datetime = Field(default_factory=datetime.utcnow)
     duration_ms: int = 0

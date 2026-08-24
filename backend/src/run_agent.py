@@ -208,18 +208,19 @@ def _resolve_memory_provider():
 def build_orchestrator(
     calendar_override: Optional[str] = None,
     weather_override: Optional[str] = None,
+    enable_reasoning: bool = False,
 ) -> AgentOrchestrator:
     """
     Build the orchestrator using factory functions for all providers.
-
     CLI overrides take precedence over env-var settings.
     """
+    s = get_settings()
+
     # Calendar
     if calendar_override == "mock":
         cal: CalendarProvider = MockCalendarProvider()
     elif calendar_override == "google":
         from src.providers.google_calendar_provider import GoogleCalendarProvider
-        s = get_settings()
         user = MockUserProvider().get_user(LOCAL_USER_ID)
         cal = GoogleCalendarProvider(
             client_secrets_file=s.google_client_secrets_file,
@@ -234,11 +235,19 @@ def build_orchestrator(
         weather = MockWeatherProvider()
     elif weather_override == "openmeteo":
         from src.providers.open_meteo_weather_provider import OpenMeteoWeatherProvider
-        weather = OpenMeteoWeatherProvider(
-            location=get_settings().weather_location or "Tokyo"
-        )
+        weather = OpenMeteoWeatherProvider(location=s.weather_location or "Tokyo")
     else:
         weather = get_weather_provider()
+
+    # Bedrock service (only wired when reasoning is requested)
+    bedrock_service = None
+    if enable_reasoning:
+        from src.services.bedrock_service import get_bedrock_service
+        bedrock_service = get_bedrock_service()
+
+    # Briefing repository for persistence
+    from src.repositories.sqlite.briefing_repository import SQLiteBriefingRepository
+    briefing_repo = SQLiteBriefingRepository(s.database_path)
 
     return AgentOrchestrator(
         user_provider=MockUserProvider(),
@@ -246,6 +255,8 @@ def build_orchestrator(
         task_provider=_resolve_task_provider(),
         weather_provider=weather,
         memory_provider=_resolve_memory_provider(),
+        bedrock_service=bedrock_service,
+        briefing_repo=briefing_repo,
     )
 
 
@@ -276,6 +287,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Weather provider: 'mock' (default) or 'openmeteo' (free, no key)",
     )
     parser.add_argument(
+        "--reason",
+        action="store_true",
+        help="Enable Bedrock reasoning stage (uses BEDROCK_PROVIDER setting)",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         dest="as_json",
@@ -291,13 +307,20 @@ def main(argv: list[str] | None = None) -> int:
             _error(f"Invalid date format: {args.date!r}. Expected YYYY-MM-DD.")
             return 1
 
+    enable_reasoning = getattr(args, "reason", False)
+
     orchestrator = build_orchestrator(
         calendar_override=args.calendar,
         weather_override=getattr(args, "weather", None),
+        enable_reasoning=enable_reasoning,
     )
 
     try:
-        result = orchestrator.run(user_id=args.user, target_date=target)
+        result = orchestrator.run(
+            user_id=args.user,
+            target_date=target,
+            enable_reasoning=enable_reasoning,
+        )
     except Exception as exc:
         _error(f"Agent run failed: {exc}")
         return 1
@@ -306,6 +329,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result.to_dict(), indent=2, default=str))
     else:
         print_run_result(result)
+        if result.briefing and result.briefing.summary:
+            _section("Generated Briefing")
+            print(result.briefing.summary)
+            print()
 
     return 0
 

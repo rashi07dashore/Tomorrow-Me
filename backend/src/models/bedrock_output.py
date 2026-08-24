@@ -20,13 +20,13 @@ class AIBriefingOutput(BaseModel):
     headline: str
 
     # 2–4 specific, actionable priorities for the day
-    top_priorities: list[str] = Field(default_factory=list, min_length=1, max_length=4)
+    top_priorities: list[str] = Field(default_factory=list)
 
     # 1–3 concrete actions to take before bed to prepare
-    prepare_tonight: list[str] = Field(default_factory=list, max_length=5)
+    prepare_tonight: list[str] = Field(default_factory=list)
 
     # 0–3 risks, conflicts, or stress points to be aware of
-    watch_out_for: list[str] = Field(default_factory=list, max_length=3)
+    watch_out_for: list[str] = Field(default_factory=list)
 
     # Weather impact sentence. Empty string if weather is unremarkable.
     weather_notes: str = ""

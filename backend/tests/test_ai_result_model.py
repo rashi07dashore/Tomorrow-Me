@@ -24,9 +24,10 @@ def test_defaults():
     assert r.reasoning_notes == ""
 
 
-def test_empty_summary_rejected():
-    with pytest.raises(Exception):
-        _result(summary="   ")
+def test_empty_summary_is_allowed():
+    # summary is now optional — populated from output.to_markdown()
+    r = _result(summary="")
+    assert r.summary == ""
 
 
 def test_confidence_out_of_range_high():
