@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+.env
+*.env
+
+# Node / Frontend
+node_modules/
+dist/
+.cache/
+*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# AWS
+.aws/
+*.pem
+samconfig.toml
+.aws-sam/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.log
+
+# Terraform / CDK
+.terraform/
+*.tfstate
+*.tfstate.backup
+cdk.out/
+
+# Google OAuth — never commit tokens or client secrets
+google_token*.json
+token.json
+credentials.json
+client_secret*.json
+*_credentials.json
